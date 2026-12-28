@@ -171,6 +171,21 @@ do
   -- instead raise a dialog asking if you wish to save the current file(s)
   -- See `:help 'confirm'`
   vim.o.confirm = true
+
+  -- Norwegian keyboard adaptations
+  -- Navigate diagnostics etc with ø and æ instead of brackets.
+  vim.keymap.set({ 'n', 'x', 'o' }, 'ø', '[', { remap = true })
+  vim.keymap.set({ 'n', 'x', 'o' }, 'æ', ']', { remap = true })
+  vim.keymap.set({ 'n', 'x', 'o' }, 'Ø', '{', { remap = true })
+  vim.keymap.set({ 'n', 'x', 'o' }, 'Æ', '}', { remap = true })
+  -- Manage windows with lowercase å
+  vim.keymap.set('n', 'å', '<C-w>', { remap = true, desc = 'Window management' })
+  -- Manage tabs with uppercase Å
+  vim.keymap.set('n', 'Ån', '<cmd>tabnew<cr>', { desc = 'New tab' })
+  vim.keymap.set('n', 'Åc', '<cmd>tabclose<cr>', { desc = 'Close tab' })
+  vim.keymap.set('n', 'Åo', '<cmd>tabonly<cr>', { desc = 'Close other tabs' })
+  vim.keymap.set('n', 'Åh', '<cmd>tabprevious<cr>', { desc = 'Previous tab' })
+  vim.keymap.set('n', 'Ål', '<cmd>tabnext<cr>', { desc = 'Next tab' })
 end
 
 -- ============================================================
@@ -414,6 +429,7 @@ do
       { '<leader>t', group = '[T]oggle' },
       { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
       { 'gr', group = 'LSP Actions', mode = { 'n' } },
+      { 'Å', group = 'Tabs' },
     },
   }
 
@@ -423,18 +439,19 @@ do
   -- change the command under that to load whatever the name of that colorscheme is.
   --
   -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
-  vim.pack.add { gh 'folke/tokyonight.nvim' }
-  ---@diagnostic disable-next-line: missing-fields
-  require('tokyonight').setup {
-    styles = {
-      comments = { italic = false }, -- Disable italics in comments
+  vim.pack.add { gh 'Mofiqul/vscode.nvim' }
+
+  require('vscode').setup {
+    style = 'dark',
+    transparent = false,
+    italic_comments = false,
+    group_overrides = {
+      Comment = { fg = '#6A9955' },
+      ['@comment'] = { fg = '#6A9955' },
     },
   }
 
-  -- Load the colorscheme here.
-  -- Like many other themes, this one has different styles, and you could load
-  -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-  vim.cmd.colorscheme 'tokyonight-night'
+  vim.cmd.colorscheme 'vscode'
 
   -- Highlight todo, notes, etc in comments
   vim.pack.add { gh 'folke/todo-comments.nvim' }
@@ -464,6 +481,12 @@ do
       inside_next = 'ii',
     },
     n_lines = 500,
+    custom_textobjects = {
+      ['ø'] = { '%b[]', '^.%s*().-()%s*.$' },
+      ['æ'] = { '%b[]', '^.().*().$' },
+      ['Ø'] = { '%b{}', '^.%s*().-()%s*.$' },
+      ['Æ'] = { '%b{}', '^.().*().$' },
+    },
   }
 
   -- Add/delete/replace surroundings (brackets, quotes, etc.)
@@ -733,7 +756,7 @@ do
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
-    -- clangd = {},
+    clangd = {},
     -- gopls = {},
     -- pyright = {},
     -- tsc = {},
@@ -742,7 +765,7 @@ do
     --    https://github.com/mrcjkb/rustaceanvim
     --
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
-    -- rust_analyzer = {},
+    rust_analyzer = {},
 
     stylua = {}, -- Used to format Lua code
 
@@ -804,6 +827,7 @@ do
   local ensure_installed = vim.tbl_keys(servers or {})
   vim.list_extend(ensure_installed, {
     -- You can add other tools here that you want Mason to install
+    'clang-format',
   })
 
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -826,8 +850,10 @@ do
     format_on_save = function(bufnr)
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
-        -- lua = true,
-        -- python = true,
+        c = true,
+        rust = true,
+        lua = true,
+        python = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
         return { timeout_ms = 500 }
@@ -840,7 +866,8 @@ do
     },
     -- You can also specify external formatters in here.
     formatters_by_ft = {
-      -- rust = { 'rustfmt' },
+      rust = { 'rustfmt' },
+      c = { 'clang-format' },
       -- Conform can also run multiple formatters sequentially
       -- python = { "isort", "black" },
       --
@@ -1023,7 +1050,7 @@ do
   -- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
   --
   -- For independent modules, uncomment the convenience loader:
-  -- require 'custom.plugins'
+  require 'custom.plugins'
   --
   -- `custom.plugins` automatically loads files from that directory, but their
   -- order is unspecified. If plugins depend on each other, keep them in the same
